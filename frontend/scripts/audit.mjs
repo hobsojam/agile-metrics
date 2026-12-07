@@ -8,14 +8,7 @@ import { execFileSync } from "node:child_process";
 import console from "node:console";
 import process from "node:process";
 
-const ALLOWLIST = {
-  // picomatch <= 4.0.7 ReDoS via repeated extglobs; no patched release exists
-  // (4.0.7 is the latest). Only reached through build/test tooling (vite,
-  // vitest, typescript-eslint) matching our own fixed glob patterns, never
-  // untrusted input, and absent from the production bundle
-  // (`npm audit --omit=dev` is clean).
-  "GHSA-fc5q-39xc-vjpf": "picomatch ReDoS, dev tooling only, no fix available",
-};
+const ALLOWLIST = {};
 
 let raw;
 try {
