@@ -24,6 +24,8 @@ runner = CliRunner()
 _HISTORY_ARGS = ["--history", "3,5,4,6,2,5,4,3", "--period-days", "7"]
 
 _CSV_TODAY = date(2026, 10, 5)
+# Relative to today so target-date tests never age into the past.
+_FUTURE_TARGET_DATE = (date.today() + timedelta(days=60)).isoformat()
 _CSV_COUNTS = [3, 5, 4, 6, 2, 5, 4, 3]
 
 
@@ -186,7 +188,9 @@ class TestForecastByDateCommand:
     """User Story 2 (P2): items-completed forecast from the command line."""
 
     def test_returns_item_counts_at_all_confidence_levels(self) -> None:
-        result = runner.invoke(app, [*_HISTORY_ARGS, "--target-date", "2026-12-01", "--seed", "42"])
+        result = runner.invoke(
+            app, [*_HISTORY_ARGS, "--target-date", _FUTURE_TARGET_DATE, "--seed", "42"]
+        )
         assert result.exit_code == 0
         for level in (50, 70, 85, 95):
             assert f"{level}% confidence:" in result.output
@@ -201,7 +205,7 @@ class TestForecastByDateCommand:
 class TestMutualExclusivity:
     def test_rejects_both_backlog_size_and_target_date(self) -> None:
         result = runner.invoke(
-            app, [*_HISTORY_ARGS, "--backlog-size", "20", "--target-date", "2026-12-01"]
+            app, [*_HISTORY_ARGS, "--backlog-size", "20", "--target-date", _FUTURE_TARGET_DATE]
         )
         assert result.exit_code == 1
         assert "Error:" in result.output
