@@ -12,6 +12,8 @@ from agile_metrics.models import ThroughputHistory
 from agile_metrics.web import ForecastRequestBody, _compute_forecast, app
 
 _CSV_TODAY = date(2026, 10, 5)
+# Relative to today so target-date tests never age into the past.
+_FUTURE_TARGET_DATE = date.today() + timedelta(days=60)
 _CSV_COUNTS = [3, 5, 4, 6, 2, 5, 4, 3]
 
 
@@ -53,8 +55,8 @@ class TestForecastRequestBody:
         assert body.seed == 42
 
     def test_valid_body_parses_target_date_request(self) -> None:
-        body = _body(target_date=date(2026, 12, 1))
-        assert body.target_date == date(2026, 12, 1)
+        body = _body(target_date=_FUTURE_TARGET_DATE)
+        assert body.target_date == _FUTURE_TARGET_DATE
         assert body.backlog_size is None
 
     def test_rejects_non_integer_history_entries(self) -> None:
@@ -91,12 +93,12 @@ class TestComputeForecast:
         assert all(isinstance(v, date) for v in result.outcomes.values())
 
     def test_target_date_calls_forecast_by_date(self) -> None:
-        body = _body(target_date=date(2026, 12, 1), seed=42)
+        body = _body(target_date=_FUTURE_TARGET_DATE, seed=42)
         result = _compute_forecast(body)
         assert all(isinstance(v, int) for v in result.outcomes.values())
 
     def test_rejects_both_backlog_size_and_target_date(self) -> None:
-        body = _body(backlog_size=20, target_date=date(2026, 12, 1))
+        body = _body(backlog_size=20, target_date=_FUTURE_TARGET_DATE)
         with pytest.raises(ValueError, match="exactly one"):
             _compute_forecast(body)
 
@@ -193,7 +195,7 @@ class TestForecastEndpointUS2:
     def test_returns_item_counts_at_all_confidence_levels(self) -> None:
         response = client.post(
             "/api/forecast",
-            json={**_HISTORY_BODY, "target_date": "2026-12-01", "seed": 42},
+            json={**_HISTORY_BODY, "target_date": _FUTURE_TARGET_DATE.isoformat(), "seed": 42},
         )
         assert response.status_code == 200
         outcomes = response.json()["outcomes"]
@@ -212,7 +214,11 @@ class TestForecastEndpointUS3:
     def test_rejects_both_backlog_size_and_target_date(self) -> None:
         response = client.post(
             "/api/forecast",
-            json={**_HISTORY_BODY, "backlog_size": 20, "target_date": "2026-12-01"},
+            json={
+                **_HISTORY_BODY,
+                "backlog_size": 20,
+                "target_date": _FUTURE_TARGET_DATE.isoformat(),
+            },
         )
         assert response.status_code == 400
         assert "exactly one" in response.json()["error"]
@@ -375,7 +381,7 @@ class TestForecastEndpointChartFields:
     def test_target_date_mode_response_includes_chart_fields(self) -> None:
         response = client.post(
             "/api/forecast",
-            json={**_HISTORY_BODY, "target_date": "2026-12-01", "seed": 42},
+            json={**_HISTORY_BODY, "target_date": _FUTURE_TARGET_DATE.isoformat(), "seed": 42},
         )
         assert response.status_code == 200
         body = response.json()
